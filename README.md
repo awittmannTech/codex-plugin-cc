@@ -1,5 +1,11 @@
 # Codex plugin for Claude Code
 
+> **Fork note (awittmannTech):** the default branch `idle-timeout` is upstream `main` plus
+> [openai/codex-plugin-cc#680](https://github.com/openai/codex-plugin-cc/pull/680): the
+> app-server broker exits after 30 minutes with no clients, so brokers orphaned by a killed
+> session or a slow start no longer pile up ([#801](https://github.com/openai/codex-plugin-cc/issues/801)).
+> `main` mirrors upstream. Drop this fork once #680 is merged upstream.
+
 Use Codex from inside Claude Code for code reviews or to delegate tasks to Codex.
 
 This plugin is for Claude Code users who want an easy way to start using Codex from the workflow
