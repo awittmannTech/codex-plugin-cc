@@ -36,7 +36,23 @@ function appendEnvVar(name, value) {
   if (!process.env.CLAUDE_ENV_FILE || value == null || value === "") {
     return;
   }
-  fs.appendFileSync(process.env.CLAUDE_ENV_FILE, `export ${name}=${shellEscape(value)}\n`, "utf8");
+  // Idempotent: SessionStart fires on every start, resume and compaction. Appending
+  // each time grew the env file until Claude Code's Bash command was truncated
+  // ("-c: line 80: unexpected EOF"). Drop any earlier export of this name, then
+  // write the current value once.
+  const file = process.env.CLAUDE_ENV_FILE;
+  const line = `export ${name}=${shellEscape(value)}`;
+  let existing = "";
+  try {
+    existing = fs.readFileSync(file, "utf8");
+  } catch {
+    existing = "";
+  }
+  const kept = existing
+    .split("\n")
+    .filter((l) => l !== "" && !l.startsWith(`export ${name}=`));
+  kept.push(line);
+  fs.writeFileSync(file, `${kept.join("\n")}\n`, "utf8");
 }
 
 function cleanupSessionJobs(cwd, sessionId) {
