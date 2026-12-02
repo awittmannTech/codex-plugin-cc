@@ -698,6 +698,37 @@ test("session start hook exports the Claude session id, transcript path, and plu
   );
 });
 
+test("repeated session start hooks keep one export per variable and leave other lines alone", () => {
+  const repo = makeTempDir();
+  const envFile = path.join(makeTempDir(), "claude-env.sh");
+  fs.writeFileSync(envFile, "export OTHER_PLUGIN_VAR='keep'\n", "utf8");
+  const pluginDataDir = makeTempDir();
+  const transcriptPath = path.join(repo, "session.jsonl");
+
+  for (const sessionId of ["sess-1", "sess-2", "sess-3"]) {
+    const result = run("node", [SESSION_HOOK, "SessionStart"], {
+      cwd: repo,
+      env: {
+        ...process.env,
+        CLAUDE_ENV_FILE: envFile,
+        CLAUDE_PLUGIN_DATA: pluginDataDir
+      },
+      input: JSON.stringify({
+        hook_event_name: "SessionStart",
+        session_id: sessionId,
+        transcript_path: transcriptPath,
+        cwd: repo
+      })
+    });
+    assert.equal(result.status, 0, result.stderr);
+  }
+
+  assert.equal(
+    fs.readFileSync(envFile, "utf8"),
+    `export OTHER_PLUGIN_VAR='keep'\nexport CODEX_COMPANION_SESSION_ID='sess-3'\nexport CODEX_COMPANION_TRANSCRIPT_PATH='${transcriptPath}'\nexport CLAUDE_PLUGIN_DATA='${pluginDataDir}'\n`
+  );
+});
+
 test("write task output focuses on the Codex result without generic follow-up hints", () => {
   const repo = makeTempDir();
   const binDir = makeTempDir();
